@@ -20,7 +20,7 @@ horust-commands-lib.workspace = true
 
 [dev-dependencies]
 assert_cmd = "~2.2"
-escargot = "0.5.15"
+escargot = "1.0.1"
 predicates = "~3.1"
 rand = "~0.10"
 tempfile = "~3"
