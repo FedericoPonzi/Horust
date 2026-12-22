@@ -26,9 +26,7 @@ fn capture_stderr(args: &[&str], horust_log: Option<&str>, collect_for: Duration
     if let Some(level) = horust_log {
         cmd.env("HORUST_LOG", level);
     }
-    cmd.args(args)
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped());
+    cmd.args(args).stdout(Stdio::null()).stderr(Stdio::piped());
     let mut child = cmd.spawn().unwrap();
     let stderr = child.stderr.take().expect("piped stderr");
 
