@@ -44,7 +44,7 @@ fn capture_stderr(args: &[&str], horust_log: Option<&str>, collect_for: Duration
     while Instant::now() < deadline {
         match receiver.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
             Ok(line) => {
-                let found = line.contains("Started service");
+                let found = line.contains("\" started");
                 out.push_str(&line);
                 out.push('\n');
                 if found {
@@ -60,7 +60,7 @@ fn capture_stderr(args: &[&str], horust_log: Option<&str>, collect_for: Duration
     while Instant::now() < deadline {
         match receiver.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
             Ok(line) => {
-                let found = line.contains("Stopped service");
+                let found = line.contains("\" stopped");
                 out.push_str(&line);
                 out.push('\n');
                 if found {
@@ -80,12 +80,12 @@ fn capture_stderr(args: &[&str], horust_log: Option<&str>, collect_for: Duration
 fn test_verbose_flag_logs_lifecycle() {
     let out = capture_stderr(&["-v"], None, Duration::from_secs(15));
     assert!(
-        out.contains("Started service"),
-        "expected a Started service line with -v, got:\n{out}"
+        out.contains("\" started"),
+        "expected a started line with -v, got:\n{out}"
     );
     assert!(
-        out.contains("Stopped service"),
-        "expected a Stopped service line after SIGTERM, got:\n{out}"
+        out.contains("\" stopped"),
+        "expected a stopped line after SIGTERM, got:\n{out}"
     );
 }
 
@@ -93,7 +93,7 @@ fn test_verbose_flag_logs_lifecycle() {
 fn test_no_flag_keeps_default_silence() {
     let out = capture_stderr(&[], None, Duration::from_secs(5));
     assert!(
-        !out.contains("Started service"),
+        !out.contains("\" started"),
         "lifecycle lines must not appear without -v, got:\n{out}"
     );
 }
@@ -102,7 +102,7 @@ fn test_no_flag_keeps_default_silence() {
 fn test_env_var_takes_precedence_over_flag() {
     let out = capture_stderr(&["-vv"], Some("error"), Duration::from_secs(5));
     assert!(
-        !out.contains("Started service"),
+        !out.contains("\" started"),
         "HORUST_LOG=error must win over -vv, got:\n{out}"
     );
 }

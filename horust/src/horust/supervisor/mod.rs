@@ -352,7 +352,7 @@ impl Supervisor {
                             info!("Service \"{service_name}\" is now healthy")
                         }
                         ServiceStatus::Finished | ServiceStatus::FinishedFailed => {
-                            info!("Stopped service \"{service_name}\"")
+                            info!("Service \"{service_name}\" stopped")
                         }
                         _ => {}
                     }
@@ -434,7 +434,7 @@ impl Supervisor {
         let handler = self.repo.get_mut_sh(&name);
         handler.pid = Some(pid);
         handler.status = ServiceStatus::Started;
-        info!("Started service \"{name}\"");
+        info!("Service \"{name}\" started");
         vec![
             Event::new_pid_changed(name.clone(), pid),
             Event::StatusChanged(name.clone(), ServiceStatus::Started),
