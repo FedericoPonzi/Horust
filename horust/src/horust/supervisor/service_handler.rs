@@ -341,7 +341,13 @@ fn handle_restart_strategy(service_handler: &ServiceHandler, is_failed: bool) ->
 /// This is applied to both failed and FinishedFailed services.
 fn handle_failed_service(deps: Vec<ServiceName>, failed_sh: &Service) -> Vec<Event> {
     match failed_sh.failure.strategy {
-        FailureStrategy::Shutdown => vec![Event::ShuttingDownInitiated(ShuttingDown::Gracefully)],
+        FailureStrategy::Shutdown => {
+            warn!(
+                "Service \"{}\" failed with strategy \"shutdown\", stopping all services",
+                failed_sh.name
+            );
+            vec![Event::ShuttingDownInitiated(ShuttingDown::Gracefully)]
+        }
         FailureStrategy::KillDependents => {
             debug!("Failed service has kill-dependents strategy, going to mark them all..");
             deps.iter()
