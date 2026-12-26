@@ -43,22 +43,16 @@ fn main() -> Result<()> {
     let opts = Opts::parse();
 
     // Set up logging. HORUST_LOG takes precedence; otherwise -v picks the level.
-    let env = env_logger::Env::new()
-        .filter("HORUST_LOG")
-        .write_style("HORUST_LOG_STYLE");
-    let mut builder = env_logger::Builder::from_env(env);
-    let level = match opts.verbose {
-        1 => Some(log::LevelFilter::Info),
-        2 => Some(log::LevelFilter::Debug),
-        3.. => Some(log::LevelFilter::Trace),
-        _ => None,
+    let default_level = match opts.verbose {
+        0 => "error",
+        1 => "info",
+        2 => "debug",
+        _ => "trace",
     };
-    if std::env::var_os("HORUST_LOG").is_none() {
-        if let Some(level) = level {
-            builder.filter_level(level);
-        }
-    }
-    builder.init();
+    let env = env_logger::Env::new()
+        .filter_or("HORUST_LOG", default_level)
+        .write_style("HORUST_LOG_STYLE");
+    env_logger::init_from_env(env);
 
     if opts.sample_service {
         println!("{}", horust::get_sample_service());

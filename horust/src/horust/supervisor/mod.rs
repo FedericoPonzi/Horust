@@ -172,7 +172,7 @@ impl Supervisor {
                         && service_handler.has_some_failed_healthchecks())
                 {
                     warn!(
-                        "Service: {} has failed, exit code: {}, healthchecks: {} ({:?})",
+                        "Service \"{}\" has failed, exit code: {}, healthchecks: {} ({:?})",
                         service_handler.name(),
                         exit_code,
                         service_handler.has_some_failed_healthchecks(),
@@ -181,7 +181,7 @@ impl Supervisor {
                     ServiceStatus::Failed
                 } else {
                     info!(
-                        "Service: {} successfully exited with: {}.",
+                        "Service \"{}\" successfully exited with: {}.",
                         service_handler.name(),
                         exit_code
                     );
@@ -296,16 +296,15 @@ impl Supervisor {
                 }
                 // Count the failed healthiness checks. The state change producer will handle states
                 // changes (if they're needed)
-                let was_unhealthy = sh.healthiness_checks_failed.map(|count| count > 0);
+                let was_unhealthy = sh.has_some_failed_healthchecks();
                 sh.add_healthcheck_event(health);
-                if let Some(was_unhealthy) = was_unhealthy {
-                    let is_unhealthy = sh.has_some_failed_healthchecks();
-                    if was_unhealthy != is_unhealthy {
-                        info!(
-                            "Service \"{s_name}\" is now {}",
-                            if is_unhealthy { "unhealthy" } else { "healthy" }
-                        );
-                    }
+                let is_unhealthy = sh.has_some_failed_healthchecks();
+                // Becoming healthy for the first time is logged by the transition to Running.
+                if sh.is_running() && was_unhealthy != is_unhealthy {
+                    info!(
+                        "Service \"{s_name}\" is now {}",
+                        if is_unhealthy { "unhealthy" } else { "healthy" }
+                    );
                 }
                 vec![]
             }
@@ -347,14 +346,8 @@ impl Supervisor {
                 let (new_sh, new_status) = service_handler.change_status(new_status);
                 if new_status != service_handler.status {
                     self.repo.insert_sh_by_name(service_name.clone(), new_sh);
-                    match &new_status {
-                        ServiceStatus::Running => {
-                            info!("Service \"{service_name}\" is now healthy")
-                        }
-                        ServiceStatus::Finished | ServiceStatus::FinishedFailed => {
-                            info!("Service \"{service_name}\" stopped")
-                        }
-                        _ => {}
+                    if new_status == ServiceStatus::Running {
+                        info!("Service \"{service_name}\" is now healthy");
                     }
                     // this is the only place where the new_status changed is emitted.
                     vec![Event::new_status_changed(&service_name, new_status)]
