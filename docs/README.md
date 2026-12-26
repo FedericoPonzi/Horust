@@ -80,9 +80,10 @@ working-directory = "/tmp/"
   This allows controlling the order in which services are terminated during a graceful shutdown.
   For example, if service `vpn` has `shutdown-after = ["api.toml"]`, then `vpn` will only receive its termination
   signal after `api` has fully stopped. A second SIGTERM (forceful shutdown) bypasses this ordering.
-* **`start-delay` = `time`**: Start this service with the specified delay. Check how to specify
-  times [here](https://github.com/tailhook/humantime/blob/49f11fdc2a59746085d2457cb46bce204dec746a/src/duration.rs#L338)
-  Queued starts are not prepared once shutdown begins.
+* **`start-delay` = `time`**: Start this service with the specified delay. Duration fields take strings
+  such as `"0"`, `"250ms"`, `"1.5s"`, or `"1h 30min"`. Units include `ns`, `us`, `ms`, `s`, `m`, `h`,
+  `d`, `w`, `M`, and `y`. Days, weeks, months, and years are fixed at 24 hours, 7 days, 30.44 days,
+  and 365.25 days, respectively. Queued starts are not prepared once shutdown begins.
 * **`stdout` = `STDOUT|STDERR|file-path`**: Redirect stdout of this service. STDOUT and STDERR are special strings,
   pointing to stdout and stderr respectively. Otherwise, a file path is assumed.
 * **`stdout-rotate-size` = `string`**: Chunk size of the file specified in `stdout`.

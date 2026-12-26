@@ -11,6 +11,7 @@ use std::str::FromStr;
 use std::time::Duration;
 use std::{env, os::fd::RawFd};
 
+use super::duration;
 use crate::horust::error::{ValidationError, ValidationErrors};
 
 pub fn get_sample_service() -> &'static str {
@@ -39,7 +40,7 @@ pub struct Service {
     pub stdout_should_append_timestamp_to_filename: bool,
     #[serde(default = "Service::default_stderr_log")]
     pub stderr: LogOutput,
-    #[serde(default, with = "humantime_serde")]
+    #[serde(default, with = "duration")]
     pub start_delay: Duration,
     #[serde(default)]
     pub start_after: Vec<ServiceName>,
@@ -315,7 +316,7 @@ pub struct Healthiness {
     /// For services without an explicit healthcheck, how long the process must stay
     /// alive before it's considered healthy (and thus stably running). Defaults to 0s,
     /// meaning the service is considered healthy immediately.
-    #[serde(default, with = "humantime_serde")]
+    #[serde(default, with = "duration")]
     pub healthy_after: Duration,
 }
 
@@ -435,7 +436,7 @@ impl std::fmt::Display for ServiceStatus {
 pub struct Restart {
     #[serde(default)]
     pub strategy: RestartStrategy,
-    #[serde(default, with = "humantime_serde")]
+    #[serde(default, with = "duration")]
     pub backoff: Duration,
     #[serde(default = "default_attempts")]
     pub attempts: u32,
@@ -535,7 +536,7 @@ pub struct Termination {
     #[serde(default)]
     /// Use this signal instead of SIGTERM.
     pub(crate) signal: TerminationSignal,
-    #[serde(default = "Termination::default_wait", with = "humantime_serde")]
+    #[serde(default = "Termination::default_wait", with = "duration")]
     /// Time to wait before SIGKILL
     pub wait: Duration,
     #[serde(default = "Vec::new")]
@@ -1002,7 +1003,6 @@ max-failed = 5
         let svc: Service = Service::from_str(r#"command = "test""#).unwrap();
         assert_eq!(svc.healthiness.healthy_after, Duration::from_secs(0));
 
-        // Parses a humantime duration.
         let toml_str = r#"
 command = "test"
 [healthiness]
@@ -1010,6 +1010,45 @@ healthy-after = "5s"
 "#;
         let svc: Service = Service::from_str(toml_str).unwrap();
         assert_eq!(svc.healthiness.healthy_after, Duration::from_secs(5));
+    }
+
+    #[test]
+    fn test_service_duration_strings_round_trip() {
+        let service = Service::from_str(
+            r#"command = "test"
+start-delay = "1 day 2h30min"
+[restart]
+backoff = "250msec 1.25s 200ms1\u00b5s2ns"
+[healthiness]
+healthy-after = "0"
+[termination]
+wait = "1y 1M 1.5w 1.125h"
+"#,
+        )
+        .unwrap();
+        assert_eq!(service.start_delay, Duration::from_secs(95_400));
+        assert_eq!(service.restart.backoff, Duration::new(1, 700_001_002));
+        assert_eq!(service.healthiness.healthy_after, Duration::ZERO);
+        assert_eq!(service.termination.wait, Duration::from_secs(35_098_866));
+
+        let serialized = toml::to_string(&service).unwrap();
+        let round_trip: Service = toml::from_str(&serialized).unwrap();
+        assert_eq!(round_trip, service);
+    }
+
+    #[test]
+    fn test_service_rejects_invalid_duration_strings() {
+        for invalid in [
+            "",
+            "-1s",
+            "2",
+            "10fortnights",
+            "0.0001h",
+            "18446744073709551615s 1ns 1s",
+        ] {
+            let config = format!("command = \"test\"\nstart-delay = \"{invalid}\"");
+            assert!(Service::from_str(&config).is_err(), "{invalid:?}");
+        }
     }
 
     use super::LogOutput;
