@@ -36,7 +36,6 @@ jobs:
 
   test:
     name: Test
-    needs: [ style ]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -69,7 +68,6 @@ jobs:
   # and only on the tests that exercise multiple threads.
   tsan:
     name: ThreadSanitizer (nightly)
-    needs: [ style ]
     runs-on: ubuntu-latest
     env:
       RUSTUP_TOOLCHAIN: nightly
@@ -108,7 +106,7 @@ jobs:
             --package horust-commands-lib --test simple
 
   docker-build-push:
-    needs: [ test, tsan ]
+    needs: [ style, test, tsan ]
     strategy:
       matrix:
         platform: ["amd64", "arm64"]
@@ -211,7 +209,7 @@ jobs:
   ## Publish crates to crates.io. Runs only for tags with semver format.
   publish-crates:
     name: Publish to crates.io
-    needs: [ test, tsan ]
+    needs: [ style, test, tsan ]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
@@ -253,7 +251,7 @@ jobs:
   ## Cross-build the release binaries for all targets. Acts as a build check on master.
   build-release:
     name: Build release binaries
-    needs: [ test, tsan ]
+    needs: [ style, test, tsan ]
     if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/master'
     runs-on: ubuntu-22.04  # glibc 2.35
     strategy:
