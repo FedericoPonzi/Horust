@@ -472,8 +472,8 @@ impl Supervisor {
             let next_evs: Vec<Event> = self
                 .repo
                 .services
-                .iter()
-                .flat_map(|(_s_name, sh)| sh.next(&self.repo, self.status))
+                .values()
+                .flat_map(|sh| sh.next(&self.repo, self.status))
                 .collect();
             debug!("Next evs: {:?}", next_evs);
             // Dispatch everything via the bus. Since the bus is run by another thread,

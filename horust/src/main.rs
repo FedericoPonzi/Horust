@@ -63,7 +63,7 @@ fn main() -> Result<()> {
         .with_context(|| {
             format!(
                 "Failed loading configuration: {}",
-                &opts.config_path.display()
+                opts.config_path.display()
             )
         })?;
     if !opts.uds_folder_path.exists() {

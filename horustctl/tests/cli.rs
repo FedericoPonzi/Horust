@@ -1,4 +1,4 @@
-#[expect(
+#[allow(
     deprecated,
     reason = "false alert: https://github.com/rust-lang/rust/issues/148426"
 )]

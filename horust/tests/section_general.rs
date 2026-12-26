@@ -2,6 +2,7 @@ use assert_cmd::prelude::*;
 use predicates::str::{contains, is_empty};
 use tempfile::TempDir;
 
+#[allow(dead_code)]
 mod utils;
 use nix::sys::signal::{Signal, kill};
 use std::thread::sleep;
