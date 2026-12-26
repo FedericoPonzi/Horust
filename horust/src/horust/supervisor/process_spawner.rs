@@ -5,7 +5,7 @@ use nix::fcntl;
 use nix::unistd;
 use nix::unistd::{ForkResult, Pid, Uid, fork};
 use std::ffi::{CStr, CString};
-use std::os::unix::io::AsRawFd;
+use std::os::fd::{AsRawFd, IntoRawFd, RawFd};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use std::{fs::File, io::BufReader};
@@ -192,44 +192,36 @@ fn redirect_output(
     target_stream: &LogOutput,
     into_output_stream: LogOutput,
 ) -> std::result::Result<(), Errno> {
-    let stdout = io::stdout().as_raw_fd();
-    let stderr = io::stderr().as_raw_fd();
-    match (target_stream, into_output_stream) {
-        // stderr = "STDOUT"
-        (LogOutput::Stdout, LogOutput::Stderr) => {
-            unistd::dup2(stdout, stderr)?;
-        }
-        // stdout = "STDERR"
-        (LogOutput::Stderr, LogOutput::Stdout) => {
-            // Redirect stdout to stderr
-            unistd::dup2(stderr, stdout)?;
-        }
-        (LogOutput::Pipe(pipe), LogOutput::Stderr) => {
-            unistd::dup2(*pipe, stderr)?;
-        }
-        (LogOutput::Pipe(pipe), LogOutput::Stdout) => {
-            unistd::dup2(*pipe, stdout)?;
-        }
-        (LogOutput::Path(path), LogOutput::Stdout) => {
-            let raw_fd = fcntl::open(
-                path,
-                fcntl::OFlag::O_CREAT | fcntl::OFlag::O_WRONLY | fcntl::OFlag::O_APPEND,
-                nix::sys::stat::Mode::S_IRWXU,
-            )?;
-            unistd::dup2(raw_fd, stdout)?;
-        }
-        (LogOutput::Path(path), LogOutput::Stderr) => {
-            let raw_fd = fcntl::open(
-                path,
-                fcntl::OFlag::O_CREAT | fcntl::OFlag::O_WRONLY | fcntl::OFlag::O_APPEND,
-                nix::sys::stat::Mode::S_IRWXU,
-            )?;
-            unistd::dup2(raw_fd, stderr)?;
-        }
-        // Should never happen.
-        _ => (),
+    let destination = match into_output_stream {
+        LogOutput::Stdout => libc::STDOUT_FILENO,
+        LogOutput::Stderr => libc::STDERR_FILENO,
+        _ => return Ok(()),
     };
-    Ok(())
+    match target_stream {
+        LogOutput::Stdout if destination == libc::STDOUT_FILENO => Ok(()),
+        LogOutput::Stderr if destination == libc::STDERR_FILENO => Ok(()),
+        LogOutput::Stdout => dup_to_stream(libc::STDOUT_FILENO, destination),
+        LogOutput::Stderr => dup_to_stream(libc::STDERR_FILENO, destination),
+        LogOutput::Pipe(pipe) => dup_to_stream(*pipe, destination),
+        LogOutput::Path(path) => {
+            let file = fcntl::open(
+                path,
+                fcntl::OFlag::O_CREAT | fcntl::OFlag::O_WRONLY | fcntl::OFlag::O_APPEND,
+                nix::sys::stat::Mode::S_IRWXU,
+            )?;
+            if file.as_raw_fd() == destination {
+                // open reused a closed standard stream; keep it open across exec.
+                let _ = file.into_raw_fd();
+                Ok(())
+            } else {
+                dup_to_stream(file.as_raw_fd(), destination)
+            }
+        }
+    }
+}
+
+fn dup_to_stream(source: RawFd, destination: RawFd) -> std::result::Result<(), Errno> {
+    Errno::result(unsafe { libc::dup2(source, destination) }).map(drop)
 }
 
 fn open_next_chunk(

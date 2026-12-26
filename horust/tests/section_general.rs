@@ -57,6 +57,33 @@ fn test_output_redirection() {
         .for_each(|(stream, to)| test_single_output_redirection(stream, to));
 }
 
+#[cfg(target_os = "linux")]
+#[test]
+fn test_output_redirection_does_not_inherit_extra_log_descriptor() {
+    let (mut cmd, temp_dir) = get_cli();
+    let output = temp_dir.path().join("stdout.log");
+    let service = format!(r#"stdout = "{}""#, output.display());
+    let script = r#"#!/usr/bin/env bash
+for fd in /proc/$$/fd/*; do
+    case "$fd" in */1) continue ;; esac
+    if [ "$(readlink "$fd")" = "$PWD/stdout.log" ]; then
+        printf 'unexpected log descriptor: %s\n' "$fd"
+        exit 1
+    fi
+done
+printf 'redirected output\n'
+"#;
+    store_service_script(temp_dir.path(), script, Some(&service), None);
+
+    cmd.args(["--unsuccessful-exit-finished-failed"])
+        .assert()
+        .success();
+    assert_eq!(
+        std::fs::read_to_string(output).unwrap(),
+        "redirected output\n"
+    );
+}
+
 #[test]
 fn test_output_log_rotation() {
     // Used as arg for printf. Each number will have up to this number of leading zeros.
