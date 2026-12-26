@@ -17,14 +17,14 @@ rust-version = "1.85.1"
 clap = { version = "~4.6", features = ["derive"] }
 crossbeam-channel = "~0.5"
 env_logger = "~0.11"
-jiff = { version = "~0.2.35", default-features = false, features = ["std"] }
+jiff = { version = "~1.0.3", default-features = false, features = ["std"] }
 libc = "~0.2"
 log = "~0.4"
-nix = { version = "0.31.4", features = ["process", "user", "signal", "fs"] }  # align with the version in libcgroups
+nix = { version = "0.32.0", features = ["process", "user", "signal", "fs"] }  # align with the version in libcgroups
 reqwest = { version = "~0.13", features = ["blocking"], optional = true, default-features = false }
 serde = { version = "~1.0", features = ["derive"] }
 shlex = "~2.0"
-toml = { version = "~1.1", default-features = false, features = ["std", "serde", "parse"] }
+toml = { version = "~1.2", default-features = false, features = ["std", "serde", "parse"] }
 shellexpand = "~3.1"
 anyhow = "~1.0"
 thiserror = "~2.0"
@@ -40,7 +40,7 @@ default = ["http-healthcheck"]
 http-healthcheck = ["reqwest"]
 
 [dev-dependencies]
-toml = { version = "~1.1", default-features = false, features = ["display"] }
+toml = { version = "~1.2", default-features = false, features = ["display"] }
 assert_cmd = "~2.2"
 predicates = "~3.1"
 tempfile = "~3"
