@@ -177,7 +177,7 @@ pub(super) fn spawn_process(prepared: PreparedSpawn) -> Result<Pid> {
             if let Err(err) = service.resource_limit.apply(&service.name, child) {
                 warn!(
                     "Failed to add the resource limit to {}: {}",
-                    &service.name, err
+                    service.name, err
                 );
             }
             debug!("Spawned child with PID {}.", child);
@@ -321,6 +321,6 @@ fn exec(
     unistd::setsid()?;
     // Set the user ID
     unistd::setuid(uid)?;
-    unistd::execve(path.as_ref(), arg_cptr.as_ref(), env_cptr.as_ref())?;
-    Ok(())
+    let Err(err) = unistd::execve(path.as_ref(), arg_cptr.as_ref(), env_cptr.as_ref());
+    Err(err)
 }
